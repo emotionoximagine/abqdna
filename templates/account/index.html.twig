@@ -1,0 +1,63 @@
+{% extends 'base.html.twig' %}
+{% import "assets.twig" as assets %}
+
+{% block includes %}
+    {{ parent() }}
+    {{ assets.datatables() }}
+{% endblock %}
+
+{% block title %}Accounts{% endblock %}
+
+{% block body %}
+{{ parent() }}
+<div class="btn-toolbar mb-3" role="toolbar" aria-label="Account toolbar">
+    <div class="btn-group mr-2" role="group" aria-label="Actions">
+        <a href="{{ path('account_new') }}" class="btn btn-primary bi-plus-square" title="Create new account"> New</a>
+    </div>
+</div>
+
+{% if accounts %}
+    <table id="datatable" class="table table-striped" data-paging="false">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Number</th>
+          <th>Type</th>
+          <th>Balance</th>
+          <th data-orderable="false">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for a in accounts %}
+      <tr>
+        <td data-order="{{ a.name }}">{% if a.star %}<i class="bi-star-fill" style="color: orange;"></i>{% else %}<i class="bi-star"></i>{% endif %} <a href="{{ path('account_positions', {id: a.id}) }}" class="text-decoration-none" title="Positions">{{ a.name }}</a></td>
+        <td>{{ a.number }}</td>
+        <td>{{ a.typename }}</td>
+        <td class="dt-right" data-order="{{ account_balance[a.id] }}">{{ account_balance[a.id] | format_currency(a.currency) }}</td>
+        <td>
+          <a href="{{ path('account_positions', {id: a.id}) }}" class="bi-list-columns" data-op="positions" title="Positions"></a>&nbsp;
+          <a href="{{ path('account_trades', {id: a.id}) }}" class="bi-cart" data-op="trades" title="Trades"></a>&nbsp;
+          <a href="{{ path('account_transactions', {id: a.id}) }}" class="bi-cash-coin" data-op="transactions" title="Transactions"></a>&nbsp;
+          &nbsp;&nbsp;
+          <a href="{{ path('account_edit', {id: a.id}) }}" class="bi-pencil-square" data-op="edit" title="Edit"></a>&nbsp;
+          <a href="#" class="bi-trash" data-op="delete" data-name="{{ a.name }}" data-id="{{ path('account_delete', {id: a.id}) }}" title="Delete"></a>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+{% endif %}
+{% endblock %}
+
+{% block bodyscripts %}
+  {{ parent() }}
+  <script class="init">
+      $(document).ready( function () {
+            $('#datatable').DataTable({
+              order: [[0, 'desc']],
+              stateSave: true,
+            });
+        } );
+  </script>
+  <script src="{{ asset('js/formtools.js') }}"></script>
+{% endblock %}

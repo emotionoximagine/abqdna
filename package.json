@@ -1,0 +1,21 @@
+{
+    "name": "php-invest",
+    "private": true,
+    "repository": "https://github.com/matthiasstraka/php-invest",
+    "dependencies": {
+        "bootstrap": "^5.3.0",
+        "bootstrap-icons": "^1.13.0",
+        "chart.js": "^3.7.0",
+        "chartjs-adapter-date-fns": "^3.0.0",
+        "chartjs-chart-financial": "^0.1.1",
+        "chartjs-plugin-zoom": "^1.2.1",
+        "datatables.net": "^1.13",
+        "datatables.net-bs5": "^1.13",
+        "date-fns": "^2.29.3",
+        "flag-icons": "^6.6.0",
+        "jquery": "^3.7.0"
+    },
+    "scripts": {
+        "postinstall": "node scripts/install-assets.js"
+    }
+}

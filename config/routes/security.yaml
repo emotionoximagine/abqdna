@@ -1,0 +1,4 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+_security_logout:
+    resource: security.route_loader.logout
+    type: service

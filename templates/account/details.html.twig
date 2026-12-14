@@ -1,0 +1,43 @@
+<h3>
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-custom  ">
+        <li class="breadcrumb-item">
+            <a class="link-body-emphasis fw-semibold text-decoration-none" href="{{ path('account_list') }}">Accounts</a>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">{{ account.name }}</li>
+    </ol>
+</nav>
+</h3>
+
+{% import "macros.twig" as macros %}
+
+<dl class="row row-cols-auto">
+    {% if account.number %}
+    {{ macros.infobox('Number', account.number) }}
+    {% endif %}
+    {% if account.iban %}
+    {{ macros.infobox('IBAN', account.iban) }}
+    {% endif %}
+    {{ macros.infobox('Type', account.typename) }}
+    {% if balance %}
+    {{ macros.infobox('Cash balance', balance | format_currency(account.currency)) }}
+    {% endif %}
+</dl>
+
+<div class="btn-group mb-3" role="group">
+    <a href="{{ path('account_edit', {id: account.id}) }}" class="bi-pencil-square btn btn-primary" data-op="edit" title="Edit this account"> Account</a>
+    <a href="{{ path('execution_new', {account: account.id, direction: 'open'}) }}" class="bi-plus-square btn btn-secondary" data-op="positions" title="Adds a order execution that is linked to this account"> Trade</a>
+    <a href="{{ path('transaction_new', {account: account.id}) }}" class="bi-plus-square btn btn-secondary" data-op="transactions" title="Adds a new cash transaction"> Cash transaction</a>
+</div>
+
+<ul class="nav nav-tabs">
+  <li class="nav-item">
+    <a href="{{ path('account_positions', {id: account.id}) }}" class="nav-link{% if current_page == "positions" %} active{% endif %}">Open positions</a>
+  </li>
+  <li class="nav-item">
+    <a href="{{ path('account_trades', {id: account.id}) }}" class="nav-link{% if current_page == "trades" %} active{% endif %}">Recent trades</a>
+  </li>
+  <li class="nav-item">
+    <a href="{{ path('account_transactions', {id: account.id}) }}" class="nav-link{% if current_page == "transactions" %} active{% endif %}">Cash transactions</a>
+  </li>
+</ul>

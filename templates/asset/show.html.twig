@@ -1,0 +1,219 @@
+{% extends 'base.html.twig' %}
+{% import "assets.twig" as assets %}
+{% import "macros.twig" as macros %}
+
+{% block includes %}
+    {{ parent() }}
+    {{ assets.chart(true) }}
+    {{ assets.datatables() }}
+    {{ assets.flag_icons() }}
+{% endblock %}
+
+{% block title %}Asset: {{ asset.name }}{% endblock %}
+
+{% block body %}
+<h3>
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-custom">
+        <li class="breadcrumb-item active">
+            {{ asset.name }}
+        </li>
+    </ol>
+</nav>
+</h3>
+
+<dl class="row row-cols-auto">
+    {{ macros.infobox('ISIN', asset.isin) }}
+    {{ macros.infoboxraw('Symbol', asset.symbol | symbol_badge) }}
+    {{ macros.infobox('Type', asset.typename) }}
+    {% if asset.country %}
+    {{ macros.infoboxraw('Country', asset.country | country_name ~ ' ' ~ asset.country | flag_icon) }}
+    {% endif %}
+    {% if asset.url or asset.irurl or asset.newsurl %}
+    <dd class="col-sm-auto text-truncate"><div class="fw-bold">Links</div>
+    {% if asset.url %}
+        <a href="{{ asset.url }}" target="_blank" class="bi-info-circle" title="Information"></a>
+    {% endif %}
+    {% if asset.irurl %}
+        <a href="{{ asset.irurl }}" target="_blank" class="bi-graph-up-arrow" title="Investor Relations"></a>
+    {% endif %}
+    {% if asset.newsurl %}
+        <a href="{{ asset.newsurl }}" target="_blank" class="bi-newspaper" title="News"></a>
+    {% endif %}
+    </dd>
+    {% endif %}
+    {% if price %}
+    <dd class="col-sm-auto"><div class="fw-bold">Last price</div>
+        {{ price.close | format_currency(asset.currency) }} <small>({{ price.date | date("Y-m-d") }})</small>
+    </dd>
+    {% endif %}
+    {% if asset.notes %}
+    {{ macros.infoboxraw('Notes', asset.notes | markdown_to_html ) }}
+    {% endif %}
+</dl>
+
+<div class="btn-toolbar" role="toolbar" aria-label="Asset toolbar">
+<div class="input-group me-2">
+    <a href="{{ path('asset_edit', {id: asset.id}) }}" class="btn btn-primary bi-pencil-square" title="Edit asset"> Edit</a>
+    <a href="{{ path('assetnote_new', {asset: asset.id}) }}" class="btn btn-primary bi-file-earmark-text" title="Create new note"> Note</a>
+    <a href="{{ path('asset_update_prices', {id: asset.id}) }}" class="btn btn-secondary bi-arrow-clockwise" title="Update prices"> Prices</a>
+</div>
+<div class="input-group me-2">
+    {% if not has_underlying_instrument %}
+    <div class="dropdown">
+        <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuCreateInstrument" data-bs-toggle="dropdown" aria-expanded="false">
+            Create instrument
+        </button>
+        <ul class="dropdown-menu" aria-labelledby="dropdownMenuCreateInstrument">
+            <li><a class="dropdown-item" href="{{ path('instrument_new', {underlying: asset.id, eusipa: 'underlying' }) }}">Underlying</a></li>
+            <li><a class="dropdown-item" href="{{ path('instrument_new', {underlying: asset.id}) }}">Other</a></li>
+        </ul>
+    </div>
+    {% else %}
+    <a href="{{ path('instrument_new', {underlying: asset.id}) }}" class="btn btn-secondary" title="Create instrument">Create instrument</a>
+    {% endif %}
+</div>
+</div>
+
+<h2>Chart</h2>
+<div class="row">
+    <div class="col-12">
+        <canvas id="price_chart" height="240px"></canvas>
+    </div>
+</div>
+
+<script>
+const chart_options = {
+    maintainAspectRatio: false,
+    plugins: {
+      zoom: {
+        pan: { enabled: true },
+        zoom: {
+          wheel: { enabled: true },
+          pinch: { enabled: true },
+          mode: 'xy',
+        },
+        limits: {
+            y: { min:0}
+        }
+      }
+    }
+};
+fetch('{{ path('chart_asset_price', {id: asset.id, from: chartdatefrom | date("Ymd")}) }}', {credentials: 'omit'})
+    .then(data => data.json())
+    .then(price_data => {
+        var ctx = document.getElementById('price_chart').getContext('2d');
+        var myChart = new Chart(ctx, {
+            type: 'candlestick',
+            data: {
+                datasets: [{
+                    label: '{{asset.symbol}}',
+                    data: price_data
+                }]
+            },
+            options: chart_options
+        });
+    });
+</script>
+
+{% if instruments %}
+<h2>Instruments</h2>
+<table id="datatable" class="table table-striped">
+<thead>
+    <tr>
+        <th>Name</th><th>ISIN</th><th>Type</th><th>Status</th><th>Termination</th><th>Units</th><th>Value</th>
+    </tr>
+</thead>
+<tbody>
+{% set totalunits = 0 %}
+{% set totalvalue = 0 %}
+{% for inst in instruments %}
+<tr>
+    <td><a href="{{ path('instrument_show', {id: inst[0].id}) }}" class="link-primary">{{ inst[0].name }}</a></td>
+    <td>{{ inst[0].isin }}</td>
+    <td><i class="{% if inst[0].direction == 1 %}bi-arrow-up-right{% else %}bi-arrow-down-right{% endif %}"></i>
+        {{ inst[0].eusipaname }}
+    </td>
+    <td>{{ inst[0].statusname }}</td>
+    <td>{% if inst[0].terminationDate %} {{ inst[0].terminationDate|date("Y-m-d") }}{% endif %}</td>
+    <td data-order="{{ inst.units }}">{% if inst.units %}{{ inst.units | number_format(2) }}{% endif %}</td>
+    <td data-order="{{ inst.totalvalue }}">{% if inst.totalvalue %}{{ inst.totalvalue | format_currency(inst[0].currency) }}{% endif %}</td>
+    {% set totalunits = totalunits + inst.units %}
+    {% set totalvalue = totalvalue + inst.totalvalue %}
+</tr>
+{% endfor %}
+</tbody>
+<tfoot>
+<tr>
+<td colspan="5"></td>
+<td class="dt-right">{{ totalunits | number_format(2) }}</td>
+<td class="dt-right">{{ totalvalue | number_format(2) }}</td>
+</tr>
+</tfoot>
+</table>
+{% endif %}
+
+{% if notes %}
+<h2>Notes</h2>
+<table id="datatable_notes" class="table table-striped">
+<thead>
+    <tr>
+        <th>Date</th>
+        <th>Type</th>
+        <th>Title</th>
+        <th>Text</th>
+        <th data-orderable="false">Actions</th>
+    </tr>
+</thead>
+<tbody>
+{% for note in notes %}
+<tr>
+    <td onclick="showNote({{ note.id }})">{{ note.date | date("Y-m-d") }}</td>
+    <td onclick="showNote({{ note.id }})">{{ note.typename }}</td>
+    <td onclick="showNote({{ note.id }})">{{ note.title }}</td>
+    <td onclick="showNote({{ note.id }})">{{ note.text | u.truncate(40, '...') }}</td>
+    <td>
+        <a href="{{ path('assetnote_edit', {id: note.id}) }}" class="bi-pencil-square" data-op="edit" title="Edit"></a>&nbsp;
+        <a href="#" class="bi-trash" data-op="delete" data-name="{{ note.title }}" data-id="{{ path('assetnote_delete', {id: note.id}) }}" title="Delete"></a>&nbsp;
+    </td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% include 'assetnote/dialog.html.twig' %}
+{% endif %}
+{% endblock %}
+
+{% block bodyscripts %}
+  {{ parent() }}
+  <script class="init">
+        jQuery(document).ready( function () {
+            jQuery('#datatable').DataTable({
+              order: [[0, 'desc']],
+              stateSave: true,
+              columnDefs: [
+                    { targets: [5,6], className: "dt-body-right" }
+                ],
+            });
+        } );
+{% if notes %}
+        jQuery(document).ready( function () {
+            jQuery('#datatable_notes').DataTable({
+              order: [[0, 'desc']],
+              stateSave: true,
+            });
+        } );
+
+        jQuery('#datatable_notes a').click(function(e){
+            if (e.target.getAttribute('data-op') === "delete") {
+                const name = e.target.getAttribute('data-name');
+                if (confirm(`Do you really want to delete note '${name}?'`)) {
+                    const id = e.target.getAttribute('data-id');
+                    fetch(`${id}`, {method: 'DELETE'})
+                        .then(res => window.location.reload());
+                }
+            }
+        })
+{% endif %}
+  </script>
+{% endblock %}
